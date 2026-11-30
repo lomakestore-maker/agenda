@@ -258,8 +258,8 @@ function hasEx(){return NAMES.some(function(n){return arr(n).some(function(x){re
 function vHoje(){
   var d=today(),tp=top3(),h='';
   h+='<p class="hint" style="font-weight:700;color:var(--ink)">'+fmtLong(d)+'</p>';
-  var ot=openTasks(),urg=ot.filter(function(t){return t.due&&diff(t.due,d)<=1}),show=urg.length>=5?urg:ot.slice(0,5);
-  h+='<section class="sec"><div class="sec-h"><h2>A fazer ('+ot.length+')</h2>'+(ot.length>show.length?'<button type="button" class="btn sm" data-act="tab" data-tab="tarefas">Ver todas</button>':'')+'</div>'+card(show.map(taskRow),'Nada em aberto.')+'</section>';
+  var show=openTasks().filter(function(t){return t.due&&t.due<=d});
+  h+='<section class="sec"><h2>A fazer hoje ('+show.length+')</h2>'+card(show.map(taskRow),'Nada para hoje.')+'</section>';
   var op=openPend();
   if(op.length)h+='<section class="sec"><div class="sec-h"><h2>Cobrar ('+op.length+')</h2><button type="button" class="btn sm" data-act="tab" data-tab="cobrar">Ver todas</button></div>'+
      card(op.slice(0,3).map(pendRow),'Nada para cobrar.')+'</section>';
