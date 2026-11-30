@@ -173,8 +173,8 @@ function colorOf(k){for(var i=0;i<COLORS.length;i++)if(COLORS[i][0]===k)return C
 var NAMES=['tasks','pend','clients','notes','days','asks','meta'];
 var S={tasks:new Map(),pend:new Map(),clients:new Map(),notes:new Map(),days:new Map(),asks:new Map(),meta:new Map()};
 var OFF=!!window.__offline,db=null,root=null,dl=null,state='loading',confirmed={},slow=false,pending=0,dirty=false;
-var tab='hoje',taskFilter='abertas',pendShowGot=false,clientOpen=null,clientSeg='notas',importData=null,growSeg='agora';
-try{var t0=localStorage.getItem('org_tab');if(t0&&/^(hoje|tarefas|cobrar|notas|clientes|backup)$/.test(t0))tab=t0}catch(e){}
+var tab='tarefas',taskFilter='abertas',pendShowGot=false,clientOpen=null,clientSeg='notas',importData=null,growSeg='agora';
+try{var t0=localStorage.getItem('org_tab');if(t0&&/^(horas|tarefas|cobrar|notas|clientes|backup)$/.test(t0))tab=t0}catch(e){}
 
 /* ---------- datas ---------- */
 function pad(n){return (n<10?'0':'')+n}
@@ -258,22 +258,10 @@ function hasEx(){return NAMES.some(function(n){return arr(n).some(function(x){re
 function vHoje(){
   var d=today(),tp=top3(),h='';
   h+='<p class="hint" style="font-weight:700;color:var(--ink)">'+fmtLong(d)+'</p>';
-  var show=openTasks().filter(function(t){return t.due&&t.due<=d});
-  h+='<section class="sec"><h2>A fazer hoje ('+show.length+')</h2>'+card(show.map(taskRow),'Nada para hoje.')+'</section>';
-  var op=openPend();
-  if(op.length)h+='<section class="sec"><div class="sec-h"><h2>Cobrar ('+op.length+')</h2><button type="button" class="btn sm" data-act="tab" data-tab="cobrar">Ver todas</button></div>'+
-     card(op.slice(0,3).map(pendRow),'Nada para cobrar.')+'</section>';
-  var prev=arr('days').filter(function(x){return x.id<d&&x.stop}).sort(function(a,b){return b.id.localeCompare(a.id)})[0];
-  var cur=S.days.get(d);
-  var oa=openAsks();
-  if(oa.length)h+='<section class="sec"><div class="sec-h"><h2>Perguntar ('+oa.length+')</h2><button type="button" class="btn sm" data-act="goAsks">Ver todas</button></div>'+card(oa.slice(0,3).map(askRow),'')+'</section>';
   var hs=hoursOf(d),hk=Object.keys(hs).filter(function(k){return +hs[k]>0}),wk=weekH();
-  h+='<section class="sec"><div class="sec-h"><h2>Horas ('+fmtH(sumH(hs))+')</h2><button type="button" class="btn sm" data-act="addHours">+ Horas</button></div>'+
-     (hk.length?'<div class="card list">'+hk.map(function(k){return '<div class="row"><button type="button" class="main" style="flex-direction:row;align-items:center;justify-content:space-between" data-act="editHours" data-id="'+esc(k)+'"><span>'+(chip(k)||'<span class="chip" style="--c:#888C99"><i></i><span>Outros</span></span>')+'</span><span class="hrs t">'+fmtH(+hs[k])+'</span></button></div>'}).join('')+'</div>':'')+
+  h+='<section class="sec"><h2>Hoje ('+fmtH(sumH(hs))+')</h2>'+
+     (!hk.length?card([],'Nenhuma hora hoje.'):'<div class="card list">'+hk.map(function(k){return '<div class="row"><button type="button" class="main" style="flex-direction:row;align-items:center;justify-content:space-between" data-act="editHours" data-id="'+esc(k)+'"><span>'+(chip(k)||'<span class="chip" style="--c:#888C99"><i></i><span>Outros</span></span>')+'</span><span class="hrs t">'+fmtH(+hs[k])+'</span></button></div>'}).join('')+'</div>')+
      (wk>sumH(hs)?'<p class="hint">Semana: '+fmtH(wk)+'</p>':'')+'</section>';
-  if(!OFF&&hasEx())h+='<section class="sec"><div class="sec-h"><h2>Exemplos</h2><button type="button" class="btn sm" data-act="exDel">Apagar</button></div></section>';
-  if(OFF&&hasAny()){var bk=lastBk()===d;
-    h+='<section class="sec"><div class="sec-h"><h2>Cópia de hoje'+(bk?' ✓':'')+'</h2><button type="button" class="btn sm'+(bk?'':' y')+'" data-act="export">Baixar</button></div></section>'}
   return h}
 function vTarefas(){
   var oa=openAsks(),body;
@@ -283,7 +271,12 @@ function vTarefas(){
   else body=card(doneTasks().map(taskRow),'Nada feito.');
   return '<div class="seg"><button type="button" data-act="tf" data-v="abertas" class="'+(taskFilter==='abertas'?'on':'')+'">A fazer ('+openTasks().length+')</button>'+
     '<button type="button" data-act="tf" data-v="duvidas" class="'+(taskFilter==='duvidas'?'on':'')+'">Dúvidas ('+oa.length+')</button>'+
-    '<button type="button" data-act="tf" data-v="feitas" class="'+(taskFilter==='feitas'?'on':'')+'">Feitas</button></div>'+body}
+    '<button type="button" data-act="tf" data-v="feitas" class="'+(taskFilter==='feitas'?'on':'')+'">Feitas</button></div>'+body+tail()}
+function tail(){var h='',d=today();
+  if(!OFF&&hasEx())h+='<section class="sec"><div class="sec-h"><h2>Exemplos</h2><button type="button" class="btn sm" data-act="exDel">Apagar</button></div></section>';
+  if(OFF&&hasAny()){var bk=lastBk()===d;
+    h+='<section class="sec"><div class="sec-h"><h2>Cópia de hoje'+(bk?' ✓':'')+'</h2><button type="button" class="btn sm'+(bk?'':' y')+'" data-act="export">Baixar</button></div></section>'}
+  return h}
 function vCrescer(){
   var g=growDone(),list=GROW[growSeg],n=list.filter(function(x){return g[x[0]]}).length;
   return '<div class="seg"><button type="button" data-act="gs" data-v="agora" class="'+(growSeg==='agora'?'on':'')+'">Staff nota 10</button>'+
@@ -337,14 +330,14 @@ function vBackup(){
   h+='<p class="hint">'+(OFF?'Dados salvos neste aparelho.':'Dados salvos na sua conta Claude.')+' Use apelido de cliente. Nada confidencial.</p>';
   return h}
 
-var TABS=[['hoje','Hoje','<path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/><circle cx="12" cy="12" r="4"/>'],
-  ['tarefas','Tarefas','<path d="M4 6.5l1.8 1.8L9 5M4 12.5l1.8 1.8L9 11M4 18.5l1.8 1.8L9 17M12.5 7H20M12.5 13H20M12.5 19H20"/>'],
+var TABS=[['tarefas','Tarefas','<path d="M4 6.5l1.8 1.8L9 5M4 12.5l1.8 1.8L9 11M4 18.5l1.8 1.8L9 17M12.5 7H20M12.5 13H20M12.5 19H20"/>'],
   ['cobrar','Cobrar','<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h4"/>'],
   ['notas','Notas','<path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/>'],
+  ['horas','Horas','<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'],
   ['clientes','Clientes','<path d="M4 21V5l8-2v18M12 9l8 2v10M2.5 21h19M7.5 8v0M7.5 12v0M7.5 16v0M16 14v0M16 17.5v0"/>'],
   ['backup','Backup','<path d="M12 4v10M8 10.5l4 4 4-4M5 19.5h14"/>']];
-if(!OFF){TABS.pop();if(tab==='backup')tab='hoje'}
-function addLabel(){return tab==='notas'?'+ Nota':tab==='tarefas'&&taskFilter==='duvidas'?'+ Dúvida':tab==='cobrar'?'+ Pendência':tab==='clientes'?(clientOpen?'+ Anotação':'+ Cliente'):'+ Tarefa'}
+if(!OFF){TABS.pop();if(tab==='backup')tab='tarefas'}
+function addLabel(){return tab==='horas'?'+ Horas':tab==='notas'?'+ Nota':tab==='tarefas'&&taskFilter==='duvidas'?'+ Dúvida':tab==='cobrar'?'+ Pendência':tab==='clientes'?(clientOpen?'+ Anotação':'+ Cliente'):'+ Tarefa'}
 function render(){
   dirty=false;
   $('#tabs').innerHTML=TABS.map(function(t){var n=t[0]==='cobrar'&&state==='ready'?openPend().length:0;
@@ -355,7 +348,7 @@ function render(){
   var m=$('#main');
   if(state==='loading')m.innerHTML='<div class="card pad"><p style="margin:0">Abrindo seus dados…</p></div>';
   else if(state==='nodb')m.innerHTML='<div class="card pad"><h2>Sem acesso</h2><p>Abra no Claude, na sua conta.</p></div>';
-  else m.innerHTML=tab==='hoje'?vHoje():tab==='tarefas'?vTarefas():tab==='cobrar'?vCobrar():tab==='notas'?vNotas():tab==='clientes'?vClientes():tab==='crescer'?vCrescer():vBackup();
+  else m.innerHTML=tab==='horas'?vHoje():tab==='tarefas'?vTarefas():tab==='cobrar'?vCobrar():tab==='notas'?vNotas():tab==='clientes'?vClientes():tab==='crescer'?vCrescer():vBackup();
   sync()}
 function soft(){ /* não redesenha enquanto a pessoa digita */
   var a=document.activeElement;if(a&&(a.id==='stopTxt'||a.id==='noteFind')){dirty=true;return}render()}
@@ -554,7 +547,8 @@ document.addEventListener('click',function(ev){
   }});
 $('#addBtn').addEventListener('click',function(){
   if(state!=='ready')return;
-  if(tab==='tarefas'&&taskFilter==='duvidas')openSheet('asks',null,{});
+  if(tab==='horas')openSheet('hours',null);
+  else if(tab==='tarefas'&&taskFilter==='duvidas')openSheet('asks',null,{});
   else if(tab==='notas')openSheet('notes',null,{});
   else if(tab==='cobrar')openSheet('pend',null,{});
   else if(tab==='clientes')clientOpen?openSheet('notes',null,{client:clientOpen}):openSheet('clients',null,{});
