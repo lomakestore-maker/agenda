@@ -267,16 +267,11 @@ function hasEx(){return NAMES.some(function(n){return arr(n).some(function(x){re
 function vHoje(){
   var d=today(),tp=top3(),h='';
   h+='<p class="hint" style="font-weight:700;color:var(--ink)">'+fmtLong(d)+'</p>';
-  var slots='';
-  for(var i=0;i<3;i++){
-    if(tp[i])slots+=taskRow(tp[i]);
-    else slots+='<div class="slot"><span class="num">'+(i+1)+'</span><span>Livre</span></div>';
-  }
-  h+='<section class="sec"><div class="sec-h"><h2>As 3 do dia</h2><button type="button" class="btn sm y" data-act="pick">Escolher</button></div><div class="card list">'+slots+'</div></section>';
-  var op=openPend(),late=openTasks().filter(function(t){return t.due&&t.due<=d&&t.top!==d});
+  var ot=openTasks(),urg=ot.filter(function(t){return t.due&&diff(t.due,d)<=1}),show=urg.length>=5?urg:ot.slice(0,5);
+  h+='<section class="sec"><div class="sec-h"><h2>A fazer ('+ot.length+')</h2>'+(ot.length>show.length?'<button type="button" class="btn sm" data-act="tab" data-tab="tarefas">Ver todas</button>':'')+'</div>'+card(show.map(taskRow),'Nada em aberto.')+'</section>';
+  var op=openPend();
   if(op.length)h+='<section class="sec"><div class="sec-h"><h2>Cobrar ('+op.length+')</h2><button type="button" class="btn sm" data-act="tab" data-tab="cobrar">Ver todas</button></div>'+
      card(op.slice(0,3).map(pendRow),'Nada para cobrar.')+'</section>';
-  if(late.length)h+='<section class="sec"><h2>Vencendo ('+late.length+')</h2>'+card(late.slice(0,5).map(taskRow),'')+'</section>';
   var prev=arr('days').filter(function(x){return x.id<d&&x.stop}).sort(function(a,b){return b.id.localeCompare(a.id)})[0];
   var cur=S.days.get(d);
   var oa=openAsks();
@@ -285,9 +280,6 @@ function vHoje(){
   h+='<section class="sec"><div class="sec-h"><h2>Horas ('+fmtH(sumH(hs))+')</h2><button type="button" class="btn sm" data-act="addHours">+ Horas</button></div>'+
      (hk.length?'<div class="card list">'+hk.map(function(k){return '<div class="row"><button type="button" class="main" style="flex-direction:row;align-items:center;justify-content:space-between" data-act="editHours" data-id="'+esc(k)+'"><span>'+(chip(k)||'<span class="chip" style="--c:#888C99"><i></i><span>Outros</span></span>')+'</span><span class="hrs t">'+fmtH(+hs[k])+'</span></button></div>'}).join('')+'</div>':'')+
      (wk>sumH(hs)?'<p class="hint">Semana: '+fmtH(wk)+'</p>':'')+'</section>';
-  h+='<section class="sec"><h2>Onde parei</h2>'+
-     (prev?'<div class="card pad"><div class="note-d">'+esc(fmt(prev.id))+'</div><div class="note-t">'+esc(prev.stop)+'</div></div>':'')+
-     '<div class="fld"><textarea id="stopTxt" aria-label="Onde parei hoje" placeholder="Hoje parei em…">'+esc(cur&&cur.stop||'')+'</textarea></div></section>';
   if(!OFF&&hasEx())h+='<section class="sec"><div class="sec-h"><h2>Exemplos</h2><button type="button" class="btn sm" data-act="exDel">Apagar</button></div></section>';
   if(OFF&&hasAny()){var bk=lastBk()===d;
     h+='<section class="sec"><div class="sec-h"><h2>Cópia de hoje'+(bk?' ✓':'')+'</h2><button type="button" class="btn sm'+(bk?'':' y')+'" data-act="export">Baixar</button></div></section>'}
